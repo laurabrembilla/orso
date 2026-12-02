@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a9b5d8">
+  <title>Timo, l'orsetto curioso</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background: #a9b5d8;
+      color: #30251f;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(255, 247, 210, .9) 0 1.6%, rgba(255, 230, 167, .22) 1.7% 3.8%, transparent 15%),
+        radial-gradient(ellipse at 50% 22%, rgba(215, 204, 245, .5), transparent 44%),
+        linear-gradient(180deg, #a9b5d8 0%, #d2c8dc 48%, #c9d5a1 63%, #79955f 100%);
+    }
+
+    .page {
+      position: relative;
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 2rem;
+      isolation: isolate;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      width: 100%;
+      height: 100vh;
+      min-height: 0;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #scene-container {
+      position: absolute;
+      inset: 0;
+    }
+
+    #scene-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .scene-error {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(85%, 24rem);
+      margin: 0;
+      padding: 1rem 1.25rem;
+      border: 1px solid rgba(133, 100, 75, .2);
+      border-radius: 1rem;
+      background: rgba(255, 252, 247, .94);
+      color: #704d38;
+      font-size: .9rem;
+      line-height: 1.5;
+      text-align: center;
+      transform: translate(-50%, -50%);
+    }
+
+    .character {
+      position: relative;
+      display: grid;
+      width: clamp(17rem, 52vw, 25rem);
+      aspect-ratio: 1;
+      place-items: center;
+      animation: hover 4.8s ease-in-out infinite;
+      transform-style: preserve-3d;
+    }
+
+    .shadow {
+      position: absolute;
+      bottom: 4%;
+      left: 50%;
+      width: 68%;
+      height: 10%;
+      border-radius: 50%;
+      background: rgba(89, 61, 43, .14);
+      filter: blur(15px);
+      transform: translateX(-50%) translateZ(-30px);
+    }
+
+    .head-rig {
+      position: relative;
+      width: 82%;
+      height: 78%;
+      transform: rotateX(var(--head-pitch, 0deg)) rotateY(var(--head-yaw, 0deg)) rotateZ(var(--head-roll, 0deg));
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .ear {
+      position: absolute;
+      z-index: 0;
+      top: 0;
+      width: 33%;
+      height: 34%;
+      border: 2px solid rgba(105, 65, 38, .25);
+      border-radius: 48% 48% 44% 44%;
+      background: linear-gradient(145deg, #d7a16e 5%, #b97848 78%);
+      box-shadow: inset 0 5px 8px rgba(255, 235, 206, .38), 0 8px 14px rgba(73, 48, 34, .15);
+      transform: translateZ(-12px);
+    }
+
+    .ear::after {
+      position: absolute;
+      inset: 20% 20% 16%;
+      border-radius: inherit;
+      background: linear-gradient(150deg, #bd8063, #a95f52);
+      content: "";
+      box-shadow: inset 0 3px 5px rgba(97, 45, 37, .16);
+    }
+
+    .ear-left {
+      left: 0;
+      transform: rotate(-24deg) translateZ(-12px);
+    }
+
+    .ear-right {
+      right: 0;
+      transform: rotate(24deg) translateZ(-12px);
+    }
+
+    .head {
+      position: absolute;
+      z-index: 1;
+      inset: 13% 2% 0;
+      overflow: hidden;
+      border: 2px solid rgba(105, 65, 38, .25);
+      border-radius: 48% 48% 45% 45% / 44% 44% 54% 54%;
+      background:
+        radial-gradient(ellipse at 33% 24%, rgba(255, 232, 195, .7), transparent 30%),
+        radial-gradient(ellipse at 50% 72%, rgba(157, 91, 52, .12), transparent 46%),
+        linear-gradient(135deg, #d9a574 2%, #c58a58 52%, #ad7046 100%);
+      box-shadow:
+        inset 9px 5px 18px rgba(255, 238, 210, .28),
+        inset -12px -10px 24px rgba(99, 57, 34, .16),
+        0 25px 38px rgba(92, 63, 43, .19);
+      transform: translateZ(12px);
+    }
+
+    .head::before {
+      position: absolute;
+      inset: 4% 5%;
+      border: 1px solid rgba(255, 239, 215, .28);
+      border-radius: inherit;
+      content: "";
+      pointer-events: none;
+    }
+
+    .cheek {
+      position: absolute;
+      top: 55%;
+      width: 20%;
+      height: 10%;
+      border-radius: 50%;
+      background: rgba(181, 91, 77, .22);
+      filter: blur(8px);
+      transform: translateZ(22px);
+    }
+
+    .cheek-left {
+      left: 8%;
+    }
+
+    .cheek-right {
+      right: 8%;
+    }
+
+    .brow {
+      position: absolute;
+      z-index: 4;
+      top: 30%;
+      width: 22%;
+      height: 7%;
+      border-top: 6px solid #67422f;
+      border-radius: 50%;
+      transform: translate3d(var(--brow-x, 0px), var(--brow-y, 0px), 37px) rotate(var(--brow-tilt, 0deg));
+      transition: border-color .2s ease;
+      will-change: transform;
+    }
+
+    .brow-left {
+      left: 18%;
+      --brow-tilt: -10deg;
+    }
+
+    .brow-right {
+      right: 18%;
+      --brow-tilt: 10deg;
+    }
+
+    .eye {
+      position: absolute;
+      z-index: 3;
+      top: 38%;
+      display: grid;
+      width: 25%;
+      height: 27%;
+      overflow: hidden;
+      place-items: center;
+      border: 1px solid rgba(82, 58, 44, .23);
+      border-radius: 50%;
+      background: linear-gradient(145deg, #fffefa, #f0e8db);
+      box-shadow:
+        inset 0 5px 8px rgba(116, 87, 67, .1),
+        0 7px 12px rgba(85, 52, 33, .22),
+        0 0 0 5px rgba(229, 188, 143, .72);
+      transform: translateZ(32px);
+    }
+
+    .eye-left {
+      left: 15%;
+    }
+
+    .eye-right {
+      right: 15%;
+    }
+
+    .pupil {
+      position: relative;
+      display: block;
+      width: 46%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 36% 30%, #695040 0 8%, #302820 10% 67%, #171513 100%);
+      box-shadow: 0 2px 3px rgba(34, 24, 19, .28);
+      transform: translate(var(--eye-x, 0px), var(--eye-y, 0px));
+      will-change: transform;
+    }
+
+    .pupil::after {
+      position: absolute;
+      top: 15%;
+      left: 18%;
+      width: 24%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .92);
+      content: "";
+    }
+
+    .muzzle {
+      position: absolute;
+      z-index: 2;
+      top: 60%;
+      left: 50%;
+      width: 45%;
+      height: 24%;
+      border: 1px solid rgba(142, 89, 64, .18);
+      border-radius: 48% 48% 46% 46%;
+      background:
+        radial-gradient(ellipse at 50% 18%, #f4d8b8, transparent 66%),
+        linear-gradient(145deg, #e6bd91, #d3a47b);
+      box-shadow: inset 0 4px 8px rgba(255, 244, 224, .45), 0 5px 9px rgba(99, 63, 42, .12);
+      transform: translateX(-50%) translateZ(28px);
+    }
+
+    .nose {
+      position: absolute;
+      z-index: 5;
+      top: 58%;
+      left: 50%;
+      width: 13%;
+      height: 8%;
+      border-radius: 48% 48% 55% 55%;
+      background: linear-gradient(145deg, #664539, #3e2d27);
+      box-shadow: inset 0 2px 3px rgba(255, 226, 203, .24), 0 3px 4px rgba(76, 46, 34, .22);
+      transform: translateX(-50%) translateZ(43px);
+    }
+
+    .mouth {
+      position: absolute;
+      z-index: 5;
+      top: 69%;
+      left: 50%;
+      width: 24%;
+      height: 11%;
+      border-bottom: 3px solid #6c4035;
+      border-radius: 0 0 50% 50%;
+      transform: translateX(-50%) translateZ(42px);
+    }
+
+    .mouth::before {
+      position: absolute;
+      top: -1px;
+      left: 50%;
+      width: 2px;
+      height: 28%;
+      border-radius: 2px;
+      background: #6c4035;
+      content: "";
+      transform: translateX(-50%);
+    }
+
+    @keyframes hover {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @media (max-height: 620px) {
+      .stage {
+        height: 100vh;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page flex min-h-screen items-center justify-center">
+    <section class="stage" aria-label="Illustrazione interattiva 3D di un orsetto">
+      <div id="scene-container" aria-hidden="true"></div>
+      <p class="scene-error" id="scene-error" role="alert" hidden>Impossibile caricare la scena 3D. Controlla la connessione internet e ricarica la pagina.</p>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js" onerror="document.getElementById('scene-error').hidden = false"></script>
+  <script>
+    (() => {
+      if (!window.THREE) {
+        document.querySelector("#scene-error").hidden = false;
+        throw new Error("Three.js non è stato caricato; la scena 3D richiede una connessione internet.");
+      }
+
+      const THREE = window.THREE;
+      const container = document.querySelector("#scene-container");
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+      camera.position.set(0, 0, 6.8);
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xfff2df, 0x73503b, 2.1));
+
+      const keyLight = new THREE.DirectionalLight(0xffe6c6, 3.2);
+      keyLight.position.set(-3.5, 4.5, 5);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      fillLight.position.set(4, 1.5, 3);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffd5a5, 2.4);
+      rimLight.position.set(0, 3, -3);
+      scene.add(rimLight);
+
+      const materials = {
+        fur: new THREE.MeshStandardMaterial({ color: 0xd1a351, roughness: 0.9 }),
+        innerEar: new THREE.MeshStandardMaterial({ color: 0xd58b88, roughness: 0.86 }),
+        muzzle: new THREE.MeshStandardMaterial({ color: 0xe9c49b, roughness: 0.8 }),
+        nose: new THREE.MeshStandardMaterial({ color: 0x624239, roughness: 0.36 }),
+        eyeWhite: new THREE.MeshStandardMaterial({ color: 0xfffcf4, roughness: 0.32 }),
+        iris: new THREE.MeshStandardMaterial({ color: 0x49352b, roughness: 0.28 }),
+        pupil: new THREE.MeshStandardMaterial({ color: 0x171513, roughness: 0.18 }),
+        brow: new THREE.MeshStandardMaterial({ color: 0x80563e, roughness: 0.78 }),
+        mouth: new THREE.MeshStandardMaterial({ color: 0x70483b, roughness: 0.72 }),
+        blush: new THREE.MeshStandardMaterial({ color: 0xe98e91, roughness: 0.9, transparent: true, opacity: 0.3 }),
+        freckles: new THREE.MeshStandardMaterial({ color: 0xaa7055, roughness: 0.9, transparent: true, opacity: 0.58 }),
+        honey: new THREE.MeshStandardMaterial({ color: 0xd98b18, roughness: 0.3, metalness: 0.04 }),
+        glass: new THREE.MeshPhysicalMaterial({ color: 0xffdf8e, roughness: 0.14, transmission: 0.45, transparent: true, opacity: 0.24, depthWrite: false }),
+        jarRim: new THREE.MeshStandardMaterial({ color: 0xffe8b8, roughness: 0.34 }),
+        bark: new THREE.MeshStandardMaterial({ color: 0x79543b, roughness: 0.94 }),
+        leafDark: new THREE.MeshStandardMaterial({ color: 0x39734b, roughness: 0.92 }),
+        leaf: new THREE.MeshStandardMaterial({ color: 0x4f9859, roughness: 0.9 }),
+        leafLight: new THREE.MeshStandardMaterial({ color: 0x79b864, roughness: 0.9 }),
+        meadow: new THREE.MeshStandardMaterial({ color: 0x86b965, roughness: 1 }),
+        grass: new THREE.MeshStandardMaterial({ color: 0x57984e, roughness: 0.95 }),
+        grassLight: new THREE.MeshStandardMaterial({ color: 0x91c66b, roughness: 0.95 }),
+        pondShore: new THREE.MeshStandardMaterial({ color: 0x527b59, roughness: 0.95 }),
+        pond: new THREE.MeshPhysicalMaterial({
+          color: 0x57aab0,
+          roughness: 0.16,
+          metalness: 0.12,
+          clearcoat: 1,
+          clearcoatRoughness: 0.08
+        }),
+        lilyPad: new THREE.MeshStandardMaterial({ color: 0x3f8058, roughness: 0.82 }),
+        lilyPetal: new THREE.MeshStandardMaterial({ color: 0xffe7d2, roughness: 0.55 }),
+        pondShine: new THREE.MeshBasicMaterial({ color: 0xd7fff0, transparent: true, opacity: 0.78 }),
+        swingWood: new THREE.MeshStandardMaterial({ color: 0x8e6045, roughness: 0.78 }),
+        swingRope: new THREE.MeshStandardMaterial({ color: 0xe6d4ad, roughness: 0.94 }),
+        flowerPink: new THREE.MeshStandardMaterial({ color: 0xf28eaa, roughness: 0.78 }),
+        flowerGold: new THREE.MeshStandardMaterial({ color: 0xffcc58, roughness: 0.78 }),
+        flowerBlue: new THREE.MeshStandardMaterial({ color: 0x79c6e8, roughness: 0.78 }),
+        flowerLavender: new THREE.MeshStandardMaterial({ color: 0xb39ae8, roughness: 0.78 }),
+        flowerCenter: new THREE.MeshStandardMaterial({ color: 0xffe28a, roughness: 0.7 }),
+        beeBody: new THREE.MeshStandardMaterial({ color: 0xf2bd3d, roughness: 0.58 }),
+        beeStripe: new THREE.MeshStandardMaterial({ color: 0x342820, roughness: 0.62 }),
+        beeEye: new THREE.MeshBasicMaterial({ color: 0x241d19 }),
+        beeWing: new THREE.MeshBasicMaterial({
+          color: 0xe4f6ff,
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        })
+      };
+
+      const sphereGeometry = new THREE.SphereGeometry(1, 40, 32);
+
+      function addSphere(parent, material, position, scale) {
+        const mesh = new THREE.Mesh(sphereGeometry, material);
+        mesh.position.set(position[0], position[1], position[2]);
+        mesh.scale.set(scale[0], scale[1], scale[2]);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function addCurve(parent, points, material, radius) {
+        const curve = new THREE.CatmullRomCurve3(
+          points.map(([x, y, z]) => new THREE.Vector3(x, y, z))
+        );
+        const geometry = new THREE.TubeGeometry(curve, 28, radius, 8, false);
+        const mesh = new THREE.Mesh(geometry, material);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function addFlower(x, z, petalMaterial, scale) {
+        const normalizedX = x / 8;
+        const normalizedZ = (z + 3) / 2.1;
+        const groundY = -2.65 + 0.78 * Math.sqrt(Math.max(0, 1 - normalizedX ** 2 - normalizedZ ** 2));
+        const stemHeight = 0.14 * scale;
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.012, 0.018, stemHeight, 6),
+          materials.grass
+        );
+        stem.position.set(x, groundY + stemHeight / 2, z);
+        scene.add(stem);
+
+        const flowerY = groundY + stemHeight;
+        const flowerZ = z + 0.035;
+        for (let petal = 0; petal < 5; petal += 1) {
+          const angle = (petal / 5) * Math.PI * 2;
+          addSphere(scene, petalMaterial, [
+            x + Math.cos(angle) * 0.055 * scale,
+            flowerY + Math.sin(angle) * 0.055 * scale,
+            flowerZ
+          ], [0.04 * scale, 0.05 * scale, 0.024 * scale]);
+        }
+        addSphere(scene, materials.flowerCenter, [x, flowerY, flowerZ + 0.03], [0.026 * scale, 0.026 * scale, 0.02 * scale]);
+        addSphere(scene, materials.grassLight, [x - 0.035 * scale, groundY + stemHeight * 0.45, z + 0.02], [0.045 * scale, 0.018 * scale, 0.012 * scale]);
+        addSphere(scene, materials.grassLight, [x + 0.035 * scale, groundY + stemHeight * 0.68, z + 0.02], [0.045 * scale, 0.018 * scale, 0.012 * scale]);
+      }
+
+      addSphere(scene, materials.meadow, [0, -2.65, -3], [8, 0.78, 2.1]);
+      addSphere(scene, materials.pondShore, [-1.9, -2.19, -1.65], [2, 0.06, 0.7]);
+      addSphere(scene, materials.pond, [-1.9, -2.125, -1.65], [1.8, 0.05, 0.6]);
+
+      addCurve(scene, [
+        [-3.35, -2.078, -1.72],
+        [-2.8, -2.075, -1.8],
+        [-2.25, -2.078, -1.82]
+      ], materials.pondShine, 0.012);
+      addCurve(scene, [
+        [-2.05, -2.078, -1.48],
+        [-1.5, -2.075, -1.52],
+        [-0.95, -2.078, -1.57]
+      ], materials.pondShine, 0.009);
+
+      addSphere(scene, materials.lilyPad, [-3.05, -2.073, -1.53], [0.22, 0.018, 0.1]);
+      addSphere(scene, materials.lilyPad, [-1.1, -2.073, -1.78], [0.16, 0.016, 0.075]);
+      for (let petal = 0; petal < 5; petal += 1) {
+        const angle = (petal / 5) * Math.PI * 2;
+        addSphere(scene, materials.lilyPetal, [
+          -1.1 + Math.cos(angle) * 0.045,
+          -2.035,
+          -1.78 + Math.sin(angle) * 0.045
+        ], [0.035, 0.018, 0.025]);
+      }
+
+      function addTree(x, z, scale) {
+        const tree = new THREE.Group();
+        tree.position.set(x, -2.15, z);
+        tree.scale.setScalar(scale);
+        scene.add(tree);
+
+        const trunkHeight = 1.65;
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.095, 0.15, trunkHeight, 8),
+          materials.bark
+        );
+        trunk.position.y = trunkHeight / 2;
+        tree.add(trunk);
+
+        const tiers = [
+          { radius: 0.78, height: 1.6, y: 1.24, material: materials.leafDark },
+          { radius: 0.64, height: 1.45, y: 1.91, material: materials.leaf },
+          { radius: 0.48, height: 1.35, y: 2.55, material: materials.leafLight }
+        ];
+        for (const tier of tiers) {
+          const foliage = new THREE.Mesh(
+            new THREE.ConeGeometry(tier.radius, tier.height, 8, 1, true),
+            tier.material
+          );
+          foliage.position.y = tier.y;
+          tree.add(foliage);
+        }
+      }
+
+      addTree(-2.2, -2.1, 0.94);
+      addTree(-3.55, -3.4, 1.1);
+      addTree(3.55, -3.4, 1.1);
+
+      const distantTreePositions = [-8.4, -3.1, 3.1, 8.4];
+      const distantTreeScales = [1.9, 1.5, 1.5, 1.9];
+      for (let index = 0; index < distantTreePositions.length; index += 1) {
+        addTree(distantTreePositions[index], -8.2, distantTreeScales[index % distantTreeScales.length]);
+      }
+
+      const swingTreeTrunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.25, 3.2, 10),
+        materials.bark
+      );
+      swingTreeTrunk.position.set(2.2, -0.55, 0.25);
+      scene.add(swingTreeTrunk);
+      const swingTreeCanopy = new THREE.Group();
+      swingTreeCanopy.position.set(2.2, -2.15, -1);
+      swingTreeCanopy.scale.setScalar(1.1);
+      scene.add(swingTreeCanopy);
+      const swingTreeTiers = [
+        { radius: 0.78, height: 1.6, y: 1.24, material: materials.leafDark },
+        { radius: 0.64, height: 1.45, y: 1.91, material: materials.leaf },
+        { radius: 0.48, height: 1.35, y: 2.55, material: materials.leafLight }
+      ];
+      for (const tier of swingTreeTiers) {
+        const foliage = new THREE.Mesh(
+          new THREE.ConeGeometry(tier.radius, tier.height, 8, 1, true),
+          tier.material
+        );
+        foliage.position.y = tier.y;
+        swingTreeCanopy.add(foliage);
+      }
+
+      addCurve(scene, [
+        [2.2, 0.65, 0.25],
+        [1.7, 1.55, 0.18],
+        [1.0, 1.95, 0.05],
+        [0.25, 1.98, -0.05],
+        [-0.55, 1.98, -0.1],
+        [-1.2, 1.78, -0.1]
+      ], materials.bark, 0.13);
+      addCurve(scene, [
+        [-0.8, 1.95, -0.1],
+        [-1.12, 2.22, -0.1],
+        [-1.48, 2.32, -0.1]
+      ], materials.bark, 0.065);
+
+      const swingPivot = new THREE.Group();
+      swingPivot.position.set(0, 1.95, -0.1);
+      scene.add(swingPivot);
+      for (const x of [-0.82, 0.26]) {
+        addCurve(swingPivot, [
+          [x, 0, 0],
+          [x, -1.1, 0.04],
+          [x, -2.3, 0.1],
+          [x, -3.55, 0.25]
+        ], materials.swingRope, 0.022);
+      }
+
+      const swingSeat = new THREE.Mesh(
+        new THREE.BoxGeometry(1.42, 0.14, 0.62),
+        materials.swingWood
+      );
+      swingSeat.position.set(-0.28, -3.62, 0.15);
+      swingPivot.add(swingSeat);
+
+      const grassBladeGeometry = new THREE.ConeGeometry(0.055, 0.3, 5);
+      const grassClusters = [-4.3, 2.05, 2.65, 3.2];
+      for (const x of grassClusters) {
+        for (let blade = 0; blade < 3; blade += 1) {
+          const bladeMesh = new THREE.Mesh(
+            grassBladeGeometry,
+            blade === 1 ? materials.grassLight : materials.grass
+          );
+          bladeMesh.position.set(x + (blade - 1) * 0.1, -2.03, -1.55 - blade * 0.08);
+          bladeMesh.scale.y = blade === 1 ? 1.2 : 1;
+          bladeMesh.rotation.z = (blade - 1) * 0.3;
+          scene.add(bladeMesh);
+        }
+      }
+
+      const flowers = [
+        [-4, -1.55, materials.flowerPink, 1],
+        [-4.1, -2.35, materials.flowerBlue, 0.9],
+        [-3.1, -2.45, materials.flowerGold, 0.95],
+        [-1.9, -2.5, materials.flowerLavender, 0.85],
+        [0.35, -2.55, materials.flowerPink, 0.85],
+        [1.5, -1.55, materials.flowerGold, 1],
+        [2.75, -1.5, materials.flowerLavender, 1.05],
+        [3.7, -2, materials.flowerBlue, 0.9],
+        [-4, -1.1, materials.flowerPink, 1.05],
+        [0.65, -1.15, materials.flowerLavender, 0.95],
+        [1.65, -1.2, materials.flowerGold, 1],
+        [3.05, -1.25, materials.flowerPink, 1.1],
+        [4, -1.15, materials.flowerBlue, 0.95],
+        [-4.45, -1.85, materials.flowerGold, 0.78],
+        [-4.35, -1.3, materials.flowerBlue, 0.82],
+        [-4.6, -2.3, materials.flowerLavender, 0.78],
+        [-3.6, -2.7, materials.flowerPink, 0.78],
+        [-2.6, -2.8, materials.flowerBlue, 0.72],
+        [-1.65, -2.8, materials.flowerGold, 0.76],
+        [-0.5, -2.8, materials.flowerLavender, 0.72],
+        [0.8, -2.85, materials.flowerPink, 0.76],
+        [1.9, -2.8, materials.flowerBlue, 0.82],
+        [2.9, -2.8, materials.flowerGold, 0.76],
+        [4, -2.65, materials.flowerLavender, 0.84],
+        [0.6, -1.65, materials.flowerBlue, 0.78],
+        [1.9, -1.75, materials.flowerPink, 0.82],
+        [2.8, -1.65, materials.flowerGold, 0.78],
+        [3.8, -1.8, materials.flowerLavender, 0.82],
+        [4.5, -1.45, materials.flowerBlue, 0.76]
+      ];
+      for (const [x, z, color, scale] of flowers) {
+        addFlower(x, z, color, scale);
+      }
+
+      function createBee(scale) {
+        const bee = new THREE.Group();
+        bee.scale.setScalar(scale);
+        addSphere(bee, materials.beeBody, [-0.015, 0, 0], [0.17, 0.085, 0.075]);
+        addSphere(bee, materials.beeStripe, [-0.075, 0, 0.01], [0.026, 0.088, 0.078]);
+        addSphere(bee, materials.beeStripe, [0.025, 0, 0.01], [0.026, 0.088, 0.078]);
+        addSphere(bee, materials.beeBody, [0.15, 0.012, 0.012], [0.073, 0.068, 0.068]);
+        addSphere(bee, materials.beeEye, [0.177, 0.035, 0.075], [0.013, 0.017, 0.01]);
+        addCurve(bee, [
+          [0.145, 0.065, 0.02],
+          [0.16, 0.12, 0.025],
+          [0.195, 0.13, 0.025]
+        ], materials.beeStripe, 0.006);
+        const stinger = new THREE.Mesh(
+          new THREE.ConeGeometry(0.026, 0.07, 6),
+          materials.beeStripe
+        );
+        stinger.position.x = -0.19;
+        stinger.rotation.z = Math.PI / 2;
+        bee.add(stinger);
+
+        const nearWing = addSphere(bee, materials.beeWing, [0.015, 0.085, 0.035], [0.09, 0.055, 0.014]);
+        const farWing = addSphere(bee, materials.beeWing, [0.015, 0.085, -0.035], [0.085, 0.05, 0.012]);
+        return { group: bee, wings: [nearWing, farWing] };
+      }
+
+      const beePaths = [
+        { x: -3.2, y: -0.45, z: -0.5, radiusX: 0.5, radiusY: 0.38, speed: 0.82, phase: 0.4, scale: 0.82 },
+        { x: -2.3, y: 1.35, z: -1.7, radiusX: 0.34, radiusY: 0.36, speed: 0.66, phase: 2.1, scale: 0.58 },
+        { x: 3.7, y: -0.65, z: -0.45, radiusX: 0.55, radiusY: 0.4, speed: 0.74, phase: 3.8, scale: 1.12 },
+        { x: 3.35, y: 1.4, z: -2, radiusX: 0.42, radiusY: 0.4, speed: 0.61, phase: 5.2, scale: 0.72 }
+      ];
+      const bees = beePaths.map((path) => {
+        const bee = createBee(path.scale);
+        bee.group.userData = { ...path, wings: bee.wings };
+        scene.add(bee.group);
+        return bee.group;
+      });
+
+      const fireflyPositions = [
+        [-4.6, 1.7, -1.5], [-3.4, 0.9, -1.2], [-2.7, -0.2, -1.5], [-4.1, -0.8, -1.2],
+        [4.6, 1.7, -1.5], [3.4, 0.9, -1.2], [2.7, -0.2, -1.5], [4.1, -0.8, -1.2],
+        [-1.7, 2.2, -3], [-0.5, 2.7, -3.8], [0.8, 2.5, -4.2], [2.1, 2.1, -3.4]
+      ];
+      const fireflies = [];
+      const fireflyCoreGeometry = new THREE.SphereGeometry(0.035, 12, 10);
+      const fireflyGlowGeometry = new THREE.SphereGeometry(0.13, 12, 10);
+      const fireflyCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xfff3c2 });
+      for (let index = 0; index < fireflyPositions.length; index += 1) {
+        const [x, y, z] = fireflyPositions[index];
+        const firefly = new THREE.Group();
+        const glowMaterial = new THREE.MeshBasicMaterial({
+          color: 0xffd978,
+          transparent: true,
+          opacity: 0.16,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const glow = new THREE.Mesh(fireflyGlowGeometry, glowMaterial);
+        const core = new THREE.Mesh(fireflyCoreGeometry, fireflyCoreMaterial);
+        firefly.add(glow, core);
+        firefly.position.set(x, y, z);
+        firefly.userData = { origin: new THREE.Vector3(x, y, z), phase: index * 1.7 };
+        scene.add(firefly);
+        fireflies.push({ group: firefly, glow, core });
+      }
+
+      const bear = new THREE.Group();
+      bear.position.y = -1.93;
+      bear.scale.setScalar(0.72);
+      swingPivot.add(bear);
+
+      const head = new THREE.Group();
+      bear.add(head);
+      head.position.x = -0.28;
+
+      const body = new THREE.Group();
+      body.position.x = -0.28;
+      bear.add(body);
+      addSphere(body, materials.fur, [0, -1.48, -0.08], [0.62, 0.62, 0.46]);
+      addSphere(body, materials.muzzle, [0, -1.53, 0.31], [0.39, 0.4, 0.16]);
+
+      for (const side of [-1, 1]) {
+        addCurve(body, [
+          [side * 0.34, -1.16, 0.02],
+          [side * 0.52, -1.28, 0.14],
+          [side * 0.56, -1.48, 0.34],
+          [side * 0.36, -1.61, 0.43]
+        ], materials.fur, 0.18);
+        addSphere(body, materials.fur, [side * 0.35, -1.63, 0.46], [0.19, 0.16, 0.16]);
+
+        addCurve(body, [
+          [side * 0.31, -1.63, -0.02],
+          [side * 0.42, -1.79, 0.15],
+          [side * 0.4, -1.91, 0.31]
+        ], materials.fur, 0.22);
+        addSphere(body, materials.fur, [side * 0.42, -1.94, 0.39], [0.37, 0.29, 0.31]);
+        const pawPrint = new THREE.Group();
+        pawPrint.position.set(side * 0.42, -1.94, 0.39);
+        body.add(pawPrint);
+        addSphere(pawPrint, materials.innerEar, [0, -0.04, 0.283], [0.17, 0.105, 0.035]);
+        for (const toeOffset of [-0.11, 0, 0.11]) {
+          addSphere(pawPrint, materials.innerEar, [toeOffset, 0.1, 0.278], [0.05, 0.045, 0.026]);
+        }
+      }
+
+      addSphere(head, materials.fur, [-0.79, 0.94, -0.08], [0.39, 0.43, 0.24]);
+      addSphere(head, materials.fur, [0.79, 0.94, -0.08], [0.39, 0.43, 0.24]);
+      addSphere(head, materials.innerEar, [-0.79, 0.97, 0.135], [0.235, 0.28, 0.055]);
+      addSphere(head, materials.innerEar, [0.79, 0.97, 0.135], [0.235, 0.28, 0.055]);
+      addSphere(head, materials.fur, [0, 0, 0], [1.18, 1.14, 0.9]);
+      addCurve(head, [[-0.18, 0.92, 0.55], [-0.14, 1.04, 0.64], [-0.04, 1.13, 0.6], [0.09, 1.07, 0.52]], materials.fur, 0.085);
+
+      const eyes = [];
+      const eyeShells = [];
+      for (const x of [-0.41, 0.41]) {
+        const eye = new THREE.Group();
+        eye.position.set(x, 0.22, 0.75);
+        head.add(eye);
+        addSphere(eye, materials.eyeWhite, [0, 0, 0], [0.32, 0.36, 0.21]);
+
+        const gaze = new THREE.Group();
+        gaze.position.z = 0.17;
+        eye.add(gaze);
+        addSphere(gaze, materials.iris, [0, 0, 0.015], [0.15, 0.17, 0.095]);
+        addSphere(gaze, materials.pupil, [0, 0, 0.075], [0.1, 0.115, 0.06]);
+        addSphere(gaze, materials.eyeWhite, [-0.042, 0.058, 0.124], [0.034, 0.037, 0.02]);
+        addSphere(gaze, materials.eyeWhite, [0.048, -0.04, 0.127], [0.014, 0.016, 0.01]);
+        eyes.push(gaze);
+        eyeShells.push(eye);
+      }
+
+      const leftBrow = new THREE.Group();
+      const rightBrow = new THREE.Group();
+      head.add(leftBrow, rightBrow);
+      addCurve(leftBrow, [[-0.69, 0.62, 0.7], [-0.46, 0.75, 0.78], [-0.2, 0.79, 0.77]], materials.brow, 0.032);
+      addCurve(rightBrow, [[0.2, 0.79, 0.77], [0.46, 0.75, 0.78], [0.69, 0.62, 0.7]], materials.brow, 0.032);
+
+      addSphere(head, materials.blush, [-0.7, -0.3, 0.66], [0.22, 0.12, 0.06]);
+      addSphere(head, materials.blush, [0.7, -0.3, 0.66], [0.22, 0.12, 0.06]);
+      for (const side of [-1, 1]) {
+        addSphere(head, materials.freckles, [side * 0.67, -0.28, 0.715], [0.018, 0.018, 0.012]);
+        addSphere(head, materials.freckles, [side * 0.75, -0.31, 0.69], [0.015, 0.015, 0.01]);
+        addSphere(head, materials.freckles, [side * 0.62, -0.34, 0.715], [0.013, 0.013, 0.01]);
+      }
+      addSphere(head, materials.muzzle, [-0.17, -0.34, 0.69], [0.34, 0.26, 0.22]);
+      addSphere(head, materials.muzzle, [0.17, -0.34, 0.69], [0.34, 0.26, 0.22]);
+      addSphere(head, materials.nose, [0, -0.22, 0.93], [0.145, 0.1, 0.12]);
+      addSphere(head, materials.eyeWhite, [-0.04, -0.185, 1.035], [0.026, 0.016, 0.012]);
+
+      addCurve(head, [[0, -0.31, 0.935], [0, -0.43, 0.91]], materials.mouth, 0.014);
+      addCurve(head, [[-0.23, -0.49, 0.85], [-0.12, -0.58, 0.87], [0, -0.6, 0.88], [0.12, -0.58, 0.87], [0.23, -0.49, 0.85]], materials.mouth, 0.018);
+
+      const jar = new THREE.Group();
+      jar.position.set(1.05, -2.23, 0.12);
+      jar.scale.setScalar(1.1);
+      scene.add(jar);
+
+      const jarProfile = [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.21, 0),
+        new THREE.Vector2(0.29, 0.06),
+        new THREE.Vector2(0.32, 0.16),
+        new THREE.Vector2(0.31, 0.39),
+        new THREE.Vector2(0.27, 0.51),
+        new THREE.Vector2(0.235, 0.55),
+        new THREE.Vector2(0.205, 0.52),
+        new THREE.Vector2(0.205, 0.44),
+        new THREE.Vector2(0.23, 0.16),
+        new THREE.Vector2(0.18, 0.08),
+        new THREE.Vector2(0, 0.08)
+      ];
+      jar.add(new THREE.Mesh(new THREE.LatheGeometry(jarProfile, 48), materials.glass));
+
+      const honeyProfile = [
+        new THREE.Vector2(0, 0.1),
+        new THREE.Vector2(0.18, 0.1),
+        new THREE.Vector2(0.215, 0.16),
+        new THREE.Vector2(0.21, 0.37),
+        new THREE.Vector2(0.18, 0.41),
+        new THREE.Vector2(0, 0.41)
+      ];
+      jar.add(new THREE.Mesh(new THREE.LatheGeometry(honeyProfile, 40), materials.honey));
+      addSphere(jar, materials.honey, [0, 0.28, 0.25], [0.23, 0.18, 0.04]);
+
+      const jarRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 12, 40), materials.jarRim);
+      jarRim.rotation.x = Math.PI / 2;
+      jarRim.position.y = 0.54;
+      jar.add(jarRim);
+
+      const labelCanvas = document.createElement("canvas");
+      labelCanvas.width = 256;
+      labelCanvas.height = 128;
+      const labelContext = labelCanvas.getContext("2d");
+      labelContext.fillStyle = "#fff1d2";
+      labelContext.fillRect(0, 0, 256, 128);
+      labelContext.strokeStyle = "#c89143";
+      labelContext.lineWidth = 6;
+      labelContext.strokeRect(8, 8, 240, 112);
+      labelContext.fillStyle = "#d98b18";
+      labelContext.beginPath();
+      labelContext.moveTo(128, 24);
+      labelContext.bezierCurveTo(112, 47, 94, 65, 94, 82);
+      labelContext.bezierCurveTo(94, 101, 109, 112, 128, 112);
+      labelContext.bezierCurveTo(147, 112, 162, 101, 162, 82);
+      labelContext.bezierCurveTo(162, 65, 144, 47, 128, 24);
+      labelContext.fill();
+      labelContext.fillStyle = "#fff1d2";
+      labelContext.beginPath();
+      labelContext.ellipse(116, 77, 7, 11, -0.5, 0, Math.PI * 2);
+      labelContext.fill();
+      const labelTexture = new THREE.CanvasTexture(labelCanvas);
+      labelTexture.colorSpace = THREE.SRGBColorSpace;
+      const label = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.38, 0.19),
+        new THREE.MeshStandardMaterial({ map: labelTexture, roughness: 0.76 })
+      );
+      label.position.set(0, 0.28, 0.34);
+      jar.add(label);
+
+      addSphere(jar, materials.honey, [0.2, 0.44, 0.12], [0.05, 0.09, 0.045]);
+
+      const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x735b49, transparent: true, opacity: 0.075, depthWrite: false });
+      addSphere(scene, shadowMaterial, [1.05, -2.28, 0.02], [0.38, 0.035, 0.16]);
+
+      const target = { x: 0, y: 0 };
+      const gaze = { x: 0, y: 0 };
+      const headPose = { pitch: 0, yaw: 0, roll: 0 };
+      const headTarget = { pitch: 0, yaw: 0, roll: 0 };
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const pointer = new THREE.Vector2(2, 2);
+      const raycaster = new THREE.Raycaster();
+      let pointerActive = false;
+      let swingHover = 0;
+
+      function updateTarget(event) {
+        target.x = Math.max(-1, Math.min(1, (event.clientX / window.innerWidth - 0.5) * 2));
+        target.y = Math.max(-1, Math.min(1, (event.clientY / window.innerHeight - 0.5) * 2));
+        headTarget.pitch = target.y * 0.28;
+        headTarget.yaw = target.x * 0.38;
+        headTarget.roll = target.x * target.y * -0.14;
+        pointerActive = event.pointerType !== "touch";
+        pointer.set(target.x, -target.y);
+      }
+
+      window.addEventListener("pointermove", updateTarget, { passive: true });
+      window.addEventListener("pointerleave", () => {
+        pointerActive = false;
+      });
+
+      function resize() {
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        const aspect = width / height;
+        const originalStageHeight = Math.max(320, Math.min(window.innerHeight * 0.7, 576));
+        const baseCameraDistance = width < 560 ? (aspect < 0.7 ? 9.6 : 8) : 6.8;
+        camera.position.z = baseCameraDistance * height / originalStageHeight;
+        camera.lookAt(0, -0.4, 0);
+        camera.updateProjectionMatrix();
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+
+      const clock = new THREE.Clock();
+      function animate() {
+        window.requestAnimationFrame(animate);
+        const time = clock.getElapsedTime();
+        const eyeEase = reducedMotion ? 1 : 0.24;
+        const headEase = reducedMotion ? 1 : 0.075;
+
+        gaze.x += (target.x - gaze.x) * eyeEase;
+        gaze.y += (target.y - gaze.y) * eyeEase;
+        headPose.pitch += (headTarget.pitch - headPose.pitch) * headEase;
+        headPose.yaw += (headTarget.yaw - headPose.yaw) * headEase;
+        headPose.roll += (headTarget.roll - headPose.roll) * headEase;
+
+        for (const eye of eyes) {
+          eye.position.x = gaze.x * 0.075;
+          eye.position.y = -gaze.y * 0.075;
+        }
+
+        const blink = reducedMotion ? 0 : Math.max(0, 1 - Math.abs((time % 5.2) - 4.85) / 0.12);
+        for (const eye of eyeShells) {
+          eye.scale.y = 1 - blink * 0.88;
+        }
+
+        for (const firefly of fireflies) {
+          const { origin, phase } = firefly.group.userData;
+          const pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(time * 2 + phase);
+          firefly.group.position.x = origin.x + Math.sin(time * 0.65 + phase) * 0.08;
+          firefly.group.position.y = origin.y + Math.cos(time * 0.85 + phase) * 0.12;
+          firefly.glow.material.opacity = 0.08 + pulse * 0.2;
+          firefly.glow.scale.setScalar(0.7 + pulse * 0.65);
+          firefly.core.scale.setScalar(0.8 + pulse * 0.4);
+        }
+
+        const beeHorizontalScale = camera.aspect < 0.75 ? 0.68 : 1;
+        for (const bee of bees) {
+          const { x, y, z, radiusX, radiusY, speed, phase, wings } = bee.userData;
+          const angle = time * speed + phase;
+          const drift = reducedMotion ? 0 : 1;
+          bee.position.x = (x + Math.sin(angle) * radiusX * drift) * beeHorizontalScale;
+          bee.position.y = y + Math.sin(angle * 1.35) * radiusY * drift;
+          bee.position.z = z + Math.cos(angle * 0.8) * 0.1 * drift;
+          bee.rotation.y = Math.sin(angle) * 0.18;
+          bee.rotation.z = Math.cos(angle) * 0.12;
+          const wingBeat = reducedMotion ? 0 : Math.sin(time * 32 + phase) * 0.72;
+          wings[0].rotation.x = wingBeat;
+          wings[1].rotation.x = -wingBeat;
+        }
+
+        leftBrow.position.y = Math.abs(gaze.x) * 0.012;
+        rightBrow.position.y = Math.abs(gaze.x) * 0.012;
+        head.rotation.x = headPose.pitch;
+        head.rotation.y = headPose.yaw;
+        head.rotation.z = headPose.roll;
+        head.position.y = reducedMotion ? 0 : Math.sin(time * 1.6) * 0.025;
+        body.position.y = reducedMotion ? 0 : Math.sin(time * 1.6 - 0.25) * 0.018;
+        scene.updateMatrixWorld();
+        raycaster.setFromCamera(pointer, camera);
+        const isBearHovered = pointerActive && raycaster.intersectObject(bear, true).length > 0;
+        swingHover += ((isBearHovered ? 1 : 0) - swingHover) * 0.12;
+        const swingAmplitude = 0.035 + swingHover * 0.025;
+        const swingSpeed = 0.72 - swingHover * 0.6;
+        swingPivot.rotation.z = reducedMotion ? 0 : Math.sin(time * swingSpeed) * swingAmplitude;
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
